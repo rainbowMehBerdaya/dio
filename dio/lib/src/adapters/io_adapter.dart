@@ -76,6 +76,7 @@ class IOHttpClientAdapter implements HttpClientAdapter {
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
   ) async {
+    final connectionStopwatch = Stopwatch()..start();
     final httpClient = _configHttpClient(options.connectTimeout);
     final reqFuture = httpClient.openUrl(options.method, options.uri);
     late HttpClientRequest request;
@@ -135,10 +136,13 @@ class IOHttpClientAdapter implements HttpClientAdapter {
       );
     }
 
+    connectionStopwatch.stop();
+
     request.followRedirects = options.followRedirects;
     request.maxRedirects = options.maxRedirects;
     request.persistentConnection = options.persistentConnection;
 
+    final sentStopwatch = Stopwatch()..start();
     if (requestStream != null) {
       // Transform the request data.
       Future<dynamic> future = request.addStream(requestStream);
@@ -158,6 +162,9 @@ class IOHttpClientAdapter implements HttpClientAdapter {
       await future;
     }
 
+    sentStopwatch.stop();
+
+    final receiveStopwatch = Stopwatch()..start();
     Future<HttpClientResponse> future = request.close();
     final receiveTimeout = options.receiveTimeout ?? Duration.zero;
     if (receiveTimeout > Duration.zero) {
@@ -220,8 +227,22 @@ class IOHttpClientAdapter implements HttpClientAdapter {
       httpVersion = (responseStream.headers as dynamic).protocolVersion;
     } catch (_) {}
 
+    final elapsedTime = <String, Duration>{
+      'connectionDuration': connectionStopwatch.elapsed,
+      'sentDuration': sentStopwatch.elapsed,
+    };
+    final stream = responseStream.cast<Uint8List>().transform(
+      StreamTransformer<Uint8List, Uint8List>.fromHandlers(
+        handleDone: (sink) {
+          receiveStopwatch.stop();
+          elapsedTime['receiveDuration'] = receiveStopwatch.elapsed;
+          sink.close();
+        },
+      ),
+    );
+
     final responseBody = ResponseBody(
-      responseStream.cast(),
+      stream,
       responseStream.statusCode,
       headers: headers,
       isRedirect:
@@ -230,6 +251,7 @@ class IOHttpClientAdapter implements HttpClientAdapter {
           .map((e) => RedirectRecord(e.statusCode, e.method, e.location))
           .toList(),
       statusMessage: responseStream.reasonPhrase,
+      elapsedTime: elapsedTime,
     );
     if (httpVersion != null) {
       responseBody.extra[HttpClientAdapter.extraKeyHttpVersion] ??= httpVersion;

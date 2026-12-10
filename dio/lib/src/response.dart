@@ -19,8 +19,10 @@ class Response<T> {
     this.redirects = const [],
     Map<String, dynamic>? extra,
     Headers? headers,
+    Map<String, Duration>? elapsedTime,
   })  : headers = headers ??
             Headers(preserveHeaderCase: requestOptions.preserveHeaderCase),
+        elapsedTime = elapsedTime ?? <String, Duration>{},
         extra = extra ?? <String, dynamic>{};
 
   /// The response payload in specific type.
@@ -65,6 +67,16 @@ class Response<T> {
   /// The field is designed to be non-identical with
   /// [Options.extra] and [RequestOptions.extra].
   Map<String, dynamic> extra;
+
+  /// The duration of each phase of the request, see
+  /// [ResponseBody.elapsedTime] for the available keys
+  /// (`connectionDuration`, `sentDuration` and `receiveDuration`).
+  ///
+  /// Note: Whether the field is available depends on whether the adapter
+  /// supports or not. With [ResponseType.stream], `receiveDuration` is only
+  /// added once the response stream is done, which may be after the response
+  /// is returned.
+  Map<String, Duration> elapsedTime;
 
   @override
   String toString() {

@@ -74,7 +74,9 @@ class ResponseBody {
     this.redirects,
     void Function()? onClose,
     Map<String, List<String>>? headers,
+    Map<String, Duration>? elapsedTime,
   })  : headers = headers ?? {},
+        elapsedTime = elapsedTime ?? <String, Duration>{},
         _onClose = onClose;
 
   ResponseBody.fromString(
@@ -84,8 +86,10 @@ class ResponseBody {
     this.isRedirect = false,
     void Function()? onClose,
     Map<String, List<String>>? headers,
+    Map<String, Duration>? elapsedTime,
   })  : stream = Stream.value(Uint8List.fromList(utf8.encode(text))),
         headers = headers ?? {},
+        elapsedTime = elapsedTime ?? <String, Duration>{},
         _onClose = onClose;
 
   ResponseBody.fromBytes(
@@ -95,10 +99,12 @@ class ResponseBody {
     this.isRedirect = false,
     void Function()? onClose,
     Map<String, List<String>>? headers,
+    Map<String, Duration>? elapsedTime,
   })  : stream = Stream.value(
           bytes is Uint8List ? bytes : Uint8List.fromList(bytes),
         ),
         headers = headers ?? {},
+        elapsedTime = elapsedTime ?? <String, Duration>{},
         _onClose = onClose;
 
   /// Whether this response is a redirect.
@@ -127,6 +133,26 @@ class ResponseBody {
 
   /// The extra field which will pass-through to the [Response.extra].
   Map<String, dynamic> extra = {};
+
+  /// The duration of each phase of the request, keyed by phase name.
+  ///
+  /// Each value covers its own phase only (they are not cumulative):
+  ///  * `connectionDuration`: obtaining the connection (what
+  ///    [RequestOptions.connectTimeout] covers).
+  ///  * `sentDuration`: writing the request body (what
+  ///    [RequestOptions.sendTimeout] covers).
+  ///  * `receiveDuration`: from closing the request until the response body
+  ///    has been fully received (what [RequestOptions.receiveTimeout] covers).
+  ///    It is recorded when the response stream is done and excludes response
+  ///    transformation. For [ResponseType.stream] the body is not necessarily
+  ///    fully received when the response is returned, so the entry may only
+  ///    appear later, once the stream is done (it is never added if the
+  ///    stream is cancelled or fails before that).
+  ///
+  /// Only adapters that measure these (currently [IOHttpClientAdapter])
+  /// populate the map, others leave it empty.
+  /// The map is passed through to [Response.elapsedTime] as the same instance.
+  final Map<String, Duration> elapsedTime;
 
   final void Function()? _onClose;
 

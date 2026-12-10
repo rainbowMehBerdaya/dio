@@ -629,6 +629,7 @@ abstract class DioMixin implements Dio {
         statusCode: responseBody.statusCode,
         statusMessage: responseBody.statusMessage,
         extra: responseBody.extra,
+        elapsedTime: responseBody.elapsedTime,
       );
       final statusOk = reqOpt.validateStatus(responseBody.statusCode);
       if (statusOk || reqOpt.receiveDataWhenStatusError == true) {
@@ -834,6 +835,7 @@ abstract class DioMixin implements Dio {
         redirects: response.redirects,
         statusMessage: response.statusMessage,
         extra: response.extra,
+        elapsedTime: response.elapsedTime,
       );
     }
     return response;

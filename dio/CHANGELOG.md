@@ -5,7 +5,9 @@ See the [Migration Guide][] for the complete breaking changes list.**
 
 ## Unreleased
 
-*None.*
+- Add `ResponseBody.elapsedTime` and `Response.elapsedTime`, reporting the
+  per-phase durations `connectionDuration`, `sentDuration` and
+  `receiveDuration` for requests made by `IOHttpClientAdapter`.
 
 ## 5.11.1
 
